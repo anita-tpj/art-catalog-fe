@@ -9,14 +9,29 @@ import {
 } from "../types";
 
 export const inquiriesService = {
-  getPaginated: ({ page, pageSize, status, search }: InquiryListRequest) => {
+  getPaginated: ({
+    page,
+    pageSize,
+    status,
+    search,
+    sort,
+  }: InquiryListRequest) => {
     const params = new URLSearchParams({
       page: String(page),
       pageSize: String(pageSize),
     });
 
-    if (status) params.set("status", status);
-    if (search?.trim()) params.set("search", search.trim());
+    if (status) {
+      params.set("status", status);
+    }
+
+    if (search?.trim()) {
+      params.set("search", search.trim());
+    }
+
+    if (sort) {
+      params.set("sort", sort);
+    }
 
     return get<PaginatedResult<Inquiry>>(`/api/inquiries?${params.toString()}`);
   },

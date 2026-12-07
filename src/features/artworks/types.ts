@@ -1,6 +1,7 @@
 import { CURRENT_YEAR, DEFAULT_MIN_YEAR } from "@/lib/year-options";
 import { ItemStatus, ItemVisibility } from "@/types/item";
 import { z } from "zod";
+import type { PaginatedRequest } from "@/types/api";
 
 export enum ArtworkCategory {
   PAINTING = "PAINTING",
@@ -199,6 +200,13 @@ export interface Artwork {
     visibility: ItemVisibility;
   };
   isFeatured: boolean;
+}
+
+export type ArtworkListSort = "newest" | "oldest";
+
+export interface AdminArtworksListParams extends PaginatedRequest {
+  status?: ItemStatus;
+  sort?: ArtworkListSort;
 }
 
 export const CreateArtworkSchema = z.object({
