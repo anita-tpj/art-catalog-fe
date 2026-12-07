@@ -248,3 +248,39 @@ export async function del<T>(
     throw error;
   }
 }
+
+export async function delWithBody<TResponse, TBody = unknown>(
+  path: string,
+  body: TBody,
+  opts?: FetchOpts,
+): Promise<TResponse> {
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}${path}`,
+      buildInit("DELETE", opts, body),
+    );
+
+    return await handleResponse<TResponse>(res);
+  } catch (error) {
+    void maybeRedirectOn401(error);
+    throw error;
+  }
+}
+
+export async function putWithBody<TResponse, TBody = unknown>(
+  path: string,
+  body: TBody,
+  opts?: FetchOpts,
+): Promise<TResponse> {
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}${path}`,
+      buildInit("PUT", opts, body),
+    );
+
+    return await handleResponse<TResponse>(res);
+  } catch (error) {
+    void maybeRedirectOn401(error);
+    throw error;
+  }
+}

@@ -521,5 +521,18 @@
   "This page does not exist.": "Ova stranica ne postoji.",
   "All artists": "Svi umetnici",
   "No artworks match the selected filters.": "Nijedno umetničko delo ne odgovara izabranim filterima.",
-  "No inquiries match the selected filters.": "Nijedan upit ne odgovara izabranim filterima."
+  "No inquiries match the selected filters.": "Nijedan upit ne odgovara izabranim filterima.",
+   "Select all": "Izaberi sve",
+  "Select all inquiries": "Izaberi sve upite",
+  "{{count}} selected": "Izabrano: {{count}}",
+  "Select inquiry from {{name}}": "Izaberi upit od {{name}}",
+  "Clear selection": "Poništi izbor",
+  "Delete selected": "Obriši izabrano",
+"Delete selected inquiries": "Obriši izabrane upite",
+"This action cannot be undone. Selected inquiries will be permanently deleted.": "Ova radnja se ne može opozvati. Izabrani upiti će biti trajno obrisani.",
+"Deleted inquiries: {{count}}": "Obrisano upita: {{count}}",
+"Failed to delete selected inquiries.": "Brisanje izabranih upita nije uspelo.",
+"Change status": "Promeni status",
+"Updated inquiries: {{count}}": "Ažurirano upita: {{count}}",
+"Failed to update selected inquiries.": "Ažuriranje izabranih upita nije uspelo."
 }
