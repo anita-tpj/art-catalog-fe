@@ -2,6 +2,7 @@
 
 import {
   Button,
+  Checkbox,
   ConfirmDialog,
   ErrorState,
   PageSizeSelector,
@@ -12,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui";
+import { BulkActionsToolbar } from "@/features/admin/components/BulkActionsToolbar";
 import { useAdminMe } from "@/features/admin/hooks/useAdminMe";
 import {
   InquiriesToolbar,
@@ -19,10 +21,18 @@ import {
   useInquiryStats,
   usePaginatedInquiries,
 } from "@/features/inquiries";
-import { useDeleteInquiry } from "@/features/inquiries/hooks/useInquiries";
+import {
+  useBulkDeleteInquiries,
+  useBulkUpdateInquiries,
+  useDeleteInquiry,
+} from "@/features/inquiries/hooks/useInquiries";
 import { useUpdateInquiryStatus } from "@/features/inquiries/hooks/useUpdateInquiryStatus";
+import { InquiryStatus } from "@/features/inquiries/types";
+import { useRowSelection } from "@/hooks/useRowSelection";
 import { getErrorMessage } from "@/lib/getErrorMessage";
+import { clsx } from "clsx";
 import Link from "next/link";
+import { useEffect } from "react";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import { MdArrowForward, MdOutlineArchive } from "react-icons/md";
@@ -49,7 +59,14 @@ export function InquiriesPageClient() {
   } = useInquiriesUrlState();
 
   const { data: adminData } = useAdminMe();
-  const isAdmin = adminData?.user.role === "ADMIN";
+
+  const role = adminData?.user.role;
+
+  const isAdmin = role === "ADMIN";
+  const isEditor = role === "EDITOR";
+
+  const canUpdateStatus = isAdmin || isEditor;
+  const canBulkSelect = canUpdateStatus;
 
   const { data, isLoading, isError, error, refetch, isPlaceholderData } =
     usePaginatedInquiries({
@@ -65,9 +82,35 @@ export function InquiriesPageClient() {
   const items = data?.items ?? [];
   const total = data?.meta.total ?? 0;
 
+  const selectionScopeKey = JSON.stringify({
+    page,
+    pageSize,
+    search: debouncedSearch,
+    status,
+    sort,
+    role: adminData?.user.role,
+  });
+
+  const selection = useRowSelection(
+    canBulkSelect && !isPlaceholderData && !isError
+      ? items.map((item) => item.id)
+      : [],
+    selectionScopeKey,
+  );
+
   const totalPages = data ? Math.ceil(total / data.meta.pageSize) : 0;
 
   const isPageOutOfRange = !isPlaceholderData && total > 0 && page > totalPages;
+
+  useEffect(() => {
+    if (!data || isPlaceholderData || isError) return;
+
+    const lastPage = Math.max(1, totalPages);
+
+    if (page > lastPage) {
+      onPageChange(lastPage);
+    }
+  }, [data, isPlaceholderData, isError, page, totalPages, onPageChange]);
 
   const hasActiveFilters = Boolean(debouncedSearch || apiStatus);
 
@@ -75,6 +118,16 @@ export function InquiriesPageClient() {
     useUpdateInquiryStatus();
 
   const deleteInquiry = useDeleteInquiry();
+
+  const bulkDeleteInquiries = useBulkDeleteInquiries();
+
+  const isBulkDeleting = bulkDeleteInquiries.isPending;
+
+  const bulkUpdateInquiries = useBulkUpdateInquiries();
+
+  const isBulkUpdating = bulkUpdateInquiries.isPending;
+
+  const isBulkActionPending = isBulkDeleting || isBulkUpdating;
 
   const handleDeleteInquiry = (id: number) => {
     deleteInquiry.mutate(id, {
@@ -89,6 +142,71 @@ export function InquiriesPageClient() {
         toast.error(getErrorMessage(error, t("Failed to delete inquiry.")));
       },
     });
+  };
+
+  const handleBulkDeleteInquiries = () => {
+    if (
+      !isAdmin ||
+      !selection.hasSelection ||
+      isBulkDeleting ||
+      isPlaceholderData
+    ) {
+      return;
+    }
+
+    const ids = [...selection.selectedIds];
+
+    bulkDeleteInquiries.mutate(ids, {
+      onSuccess: ({ deletedCount }) => {
+        selection.clearSelection();
+
+        toast.success(
+          t("Deleted inquiries: {{count}}", {
+            count: deletedCount,
+          }),
+        );
+      },
+
+      onError: (error) => {
+        toast.error(
+          getErrorMessage(error, t("Failed to delete selected inquiries.")),
+        );
+      },
+    });
+  };
+
+  const handleBulkUpdateStatus = (status: InquiryStatus) => {
+    if (
+      !canUpdateStatus ||
+      !selection.hasSelection ||
+      isBulkActionPending ||
+      isPlaceholderData
+    ) {
+      return;
+    }
+
+    const ids = [...selection.selectedIds];
+
+    bulkUpdateInquiries.mutate(
+      { ids, status },
+      {
+        onSuccess: ({ updatedCount }) => {
+          selection.clearSelection();
+
+          toast.success(
+            t("Updated inquiries: {{count}}", {
+              count: updatedCount,
+            }),
+          );
+        },
+
+        onError: (error) => {
+          toast.error(
+            getErrorMessage(error, t("Failed to update selected inquiries.")),
+          );
+        },
+      },
+    );
   };
 
   const emptyMessage = isPageOutOfRange
@@ -149,6 +267,72 @@ export function InquiriesPageClient() {
         </div>
       ) : (
         <div className="mt-6 space-y-3">
+          {canBulkSelect && (
+            <BulkActionsToolbar
+              selectedCount={selection.selectedCount}
+              isAllSelected={selection.isAllSelected}
+              isIndeterminate={selection.isIndeterminate}
+              onToggleAll={selection.toggleAll}
+              onClearSelection={selection.clearSelection}
+              disabled={isBulkActionPending}
+            >
+              {canUpdateStatus && (
+                <Select
+                  value=""
+                  onValueChange={(value) => {
+                    if (value === "READ" || value === "ARCHIVED") {
+                      handleBulkUpdateStatus(value);
+                    }
+                  }}
+                  disabled={isBulkActionPending || !selection.hasSelection}
+                >
+                  <SelectTrigger
+                    className="h-9 w-32 shrink-0 sm:w-40"
+                    aria-label={t("Change status")}
+                  >
+                    <SelectValue placeholder={t("Change status")} />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="READ">{t("Mark as read")}</SelectItem>
+
+                    <SelectItem value="ARCHIVED">
+                      {t("Mark as archived")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+
+              {isAdmin && (
+                <ConfirmDialog
+                  title={t("Delete selected inquiries")}
+                  description={t(
+                    "This action cannot be undone. Selected inquiries will be permanently deleted.",
+                  )}
+                  confirmLabel="Delete"
+                  onConfirm={handleBulkDeleteInquiries}
+                  isLoading={isBulkDeleting}
+                >
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    className="h-9 w-9 shrink-0 gap-2 px-0 sm:w-auto sm:px-3"
+                    disabled={isBulkActionPending || !selection.hasSelection}
+                    title={t("Delete selected")}
+                    aria-label={t("Delete selected")}
+                  >
+                    <TbTrashX size={16} />
+
+                    <span className="hidden sm:inline">
+                      {t("Delete selected")}
+                    </span>
+                  </Button>
+                </ConfirmDialog>
+              )}
+            </BulkActionsToolbar>
+          )}
+
           {items.map((i) => {
             const regarding = i.artwork
               ? t("Artwork: {{title}}", {
@@ -173,15 +357,29 @@ export function InquiriesPageClient() {
             return (
               <div
                 key={i.id}
-                className={`rounded-2xl border p-4 ${
-                  i.status === "NEW"
-                    ? "border-primary/30 bg-primary/5 font-bold"
-                    : ""
-                }`}
+                className={clsx(
+                  "rounded-2xl border p-4 transition-colors",
+                  i.status === "NEW" &&
+                    "border-primary/30 bg-primary/5 font-bold",
+                  selection.isSelected(i.id) &&
+                    "ring-1 ring-inset ring-zinc-400 bg-zinc-50 dark:ring-zinc-500 dark:bg-zinc-800/50",
+                )}
               >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
+                      {canBulkSelect && (
+                        <Checkbox
+                          className="mr-1"
+                          checked={selection.isSelected(i.id)}
+                          onCheckedChange={() => selection.toggleRow(i.id)}
+                          disabled={isBulkActionPending}
+                          aria-label={t("Select inquiry from {{name}}", {
+                            name: i.name,
+                          })}
+                        />
+                      )}
+
                       <span
                         className={`rounded-full border px-2 py-0.5 text-xs ${
                           i.status === "NEW"
@@ -209,10 +407,10 @@ export function InquiriesPageClient() {
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                    {i.status !== "READ" && (
+                    {canUpdateStatus && i.status !== "READ" && (
                       <Button
                         variant="link"
-                        disabled={isUpdating}
+                        disabled={isUpdating || isBulkActionPending}
                         title={t("Mark as read")}
                         aria-label={t("Mark as read")}
                         onClick={async () => {
@@ -237,10 +435,10 @@ export function InquiriesPageClient() {
                       </Button>
                     )}
 
-                    {i.status !== "ARCHIVED" && (
+                    {canUpdateStatus && i.status !== "ARCHIVED" && (
                       <Button
                         variant="link"
-                        disabled={isUpdating}
+                        disabled={isUpdating || isBulkActionPending}
                         title={t("Mark as archived")}
                         aria-label={t("Mark as archived")}
                         onClick={async () => {

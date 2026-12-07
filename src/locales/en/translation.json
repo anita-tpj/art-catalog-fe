@@ -522,5 +522,18 @@
   "This page does not exist.": "This page does not exist.",
   "All artists": "All artists",
   "No artworks match the selected filters.": "No artworks match the selected filters.",
-  "No inquiries match the selected filters.": "No inquiries match the selected filters."
+  "No inquiries match the selected filters.": "No inquiries match the selected filters.",
+   "Select all": "Select all",
+  "Select all inquiries": "Select all inquiries",
+  "{{count}} selected": "{{count}} selected",
+  "Select inquiry from {{name}}": "Select inquiry from {{name}}",
+  "Clear selection": "Clear selection",
+  "Delete selected": "Delete selected",
+"Delete selected inquiries": "Delete selected inquiries",
+"This action cannot be undone. Selected inquiries will be permanently deleted.": "This action cannot be undone. Selected inquiries will be permanently deleted.",
+"Deleted inquiries: {{count}}": "Deleted inquiries: {{count}}",
+"Failed to delete selected inquiries.": "Failed to delete selected inquiries.",
+"Change status": "Change status",
+"Updated inquiries: {{count}}": "Updated inquiries: {{count}}",
+"Failed to update selected inquiries.": "Failed to update selected inquiries."
 }

@@ -2,6 +2,8 @@
 
 import * as SelectPrimitive from "@radix-ui/react-select";
 import * as React from "react";
+import { MdKeyboardArrowDown } from "react-icons/md";
+import { twMerge } from "tailwind-merge";
 
 export const Select = SelectPrimitive.Root;
 export const SelectValue = SelectPrimitive.Value;
@@ -12,32 +14,28 @@ export const SelectTrigger = React.forwardRef<
 >(({ className = "", children, ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
-    className={`
-      flex h-10 w-full min-w-0 items-center justify-between rounded-md
-      border border-zinc-200 bg-white pl-3 pr-2 text-sm text-zinc-900 shadow-sm
-      focus:outline-none focus:ring-2 focus:ring-zinc-400
-      dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:ring-zinc-500
-      [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate [&>span]:text-left
-      ${className}
-    `}
+    className={twMerge(
+      `
+        flex h-10 w-full min-w-0 items-center justify-between rounded-md
+        border border-zinc-200 bg-white pl-3 pr-2 text-sm text-zinc-900 shadow-sm
+        focus:outline-none focus:ring-2 focus:ring-zinc-400
+        dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:ring-zinc-500
+        [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate [&>span]:text-left
+      `,
+      className,
+    )}
     {...props}
   >
     {children}
 
-    <svg
-      className="ml-1 h-4 w-4 shrink-0 opacity-60 text-zinc-500 dark:text-zinc-400"
-      viewBox="0 0 20 20"
-      fill="currentColor"
+    <MdKeyboardArrowDown
+      size={20}
+      className="ml-2 shrink-0 text-zinc-500 dark:text-zinc-400"
       aria-hidden="true"
-    >
-      <path
-        fillRule="evenodd"
-        d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.23 8.27a.75.75 0 01.02-1.06z"
-        clipRule="evenodd"
-      />
-    </svg>
+    />
   </SelectPrimitive.Trigger>
 ));
+SelectTrigger.displayName = SelectPrimitive.Trigger.displayName;
 SelectTrigger.displayName = SelectPrimitive.Trigger.displayName;
 
 export const SelectContent = React.forwardRef<

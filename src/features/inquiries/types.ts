@@ -45,3 +45,20 @@ export type CreateInquiryDTO = {
   artistId?: number;
   artworkId?: number;
 };
+
+export type BulkDeleteInquiriesDTO = {
+  ids: number[];
+};
+
+export type BulkDeleteInquiriesResponse = {
+  deletedCount: number;
+};
+
+export type BulkUpdateInquiriesDTO = {
+  ids: number[];
+  status: InquiryStatus;
+};
+
+export type BulkUpdateInquiriesResponse = {
+  updatedCount: number;
+};

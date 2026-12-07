@@ -1,6 +1,18 @@
-import { del, get, getById, post, put } from "@/lib/api-client";
+import {
+  del,
+  delWithBody,
+  get,
+  getById,
+  post,
+  put,
+  putWithBody,
+} from "@/lib/api-client";
 import { PaginatedResult } from "@/types/api";
 import {
+  BulkDeleteInquiriesDTO,
+  BulkDeleteInquiriesResponse,
+  BulkUpdateInquiriesDTO,
+BulkUpdateInquiriesResponse,
   CreateInquiryDTO,
   Inquiry,
   InquiryListRequest,
@@ -43,5 +55,15 @@ export const inquiriesService = {
   update: (id: number, status: InquiryStatus) =>
     put<Inquiry, { status: InquiryStatus }>("/api/inquiries", id, { status }),
   remove: (id: number) => del<void>("/api/inquiries", id),
+  bulkRemove: (ids: number[]) =>
+  delWithBody<
+    BulkDeleteInquiriesResponse,
+    BulkDeleteInquiriesDTO
+  >("/api/inquiries/bulk", { ids }),
+  bulkUpdateStatus: (data: BulkUpdateInquiriesDTO) =>
+  putWithBody<
+    BulkUpdateInquiriesResponse,
+    BulkUpdateInquiriesDTO
+  >("/api/inquiries/bulk", data),
   getStats: () => get<InquiryStats>("/api/inquiries/stats"),
 };
