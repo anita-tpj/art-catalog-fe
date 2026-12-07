@@ -1,7 +1,7 @@
 import { PaginatedRequest, PaginatedResult } from "@/types/api";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { artistsService } from "../services/artists";
-import { Artist } from "../types";
+import { AdminArtistsListParams, Artist } from "../types";
 
 const ARTISTS_QUERY_KEY = "artists";
 
@@ -12,7 +12,7 @@ export function useArtists() {
   });
 }
 
-export function usePaginatedArtists(params: PaginatedRequest) {
+export function usePaginatedArtists(params: AdminArtistsListParams) {
   return useQuery<PaginatedResult<Artist>>({
     queryKey: [ARTISTS_QUERY_KEY, "admin", params],
     queryFn: () => artistsService.getPaginated(params),

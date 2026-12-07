@@ -1,7 +1,9 @@
+
 "use client";
 
 import { Button, SearchInput } from "@/components/ui";
 import clsx from "clsx";
+import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { InboxStatus, InquiryStats } from "../types";
 
@@ -14,6 +16,7 @@ type Props = {
   onClearSearch: () => void;
 
   stats?: InquiryStats;
+  sortControl?: ReactNode;
 };
 
 const TABS: { value: InboxStatus; label: string }[] = [
@@ -39,13 +42,40 @@ export function InquiriesToolbar({
   onSearchChange,
   onClearSearch,
   stats,
+  sortControl,
 }: Props) {
   const { t } = useTranslation();
 
   return (
-    <section className="mt-4">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center justify-start gap-2">
+    <section className="mt-4 space-y-4">
+      {/* Search */}
+      <div className="w-full md:max-w-sm">
+        <SearchInput
+          value={search}
+          onChange={onSearchChange}
+          placeholder={t("Search inquiries...")}
+        />
+      </div>
+
+      {search.trim() && (
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">
+            {t("Search:")} {search.trim()}
+          </span>
+
+          <button
+            type="button"
+            onClick={onClearSearch}
+            className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            {t("Clear")}
+          </button>
+        </div>
+      )}
+
+      {/* Status pills + Sort */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
           {TABS.map((tab) => {
             const active = status === tab.value;
             const count = getCount(stats, tab.value);
@@ -58,11 +88,12 @@ export function InquiriesToolbar({
                 size="sm"
                 onClick={() => onStatusChange(tab.value)}
                 className={clsx(
-                  "rounded-full flex items-center gap-1",
+                  "flex items-center gap-1 rounded-full",
                   !active && "text-muted-foreground",
                 )}
               >
                 {t(tab.label)}
+
                 {typeof count === "number" && (
                   <span
                     className={clsx(
@@ -81,29 +112,12 @@ export function InquiriesToolbar({
           })}
         </div>
 
-        <div className="w-full md:w-80">
-          <SearchInput
-            value={search}
-            onChange={onSearchChange}
-            placeholder={t("Search inquiries...")}
-          />
-        </div>
+        {sortControl && (
+          <div className="w-full shrink-0 md:w-80">
+            {sortControl}
+          </div>
+        )}
       </div>
-
-      {search.trim() && (
-        <div className="mt-3 flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">
-            {t("Search:")} {search.trim()}
-          </span>
-          <button
-            type="button"
-            onClick={onClearSearch}
-            className="text-xs underline underline-offset-4 text-muted-foreground hover:text-foreground"
-          >
-            {t("Clear")}
-          </button>
-        </div>
-      )}
     </section>
   );
 }

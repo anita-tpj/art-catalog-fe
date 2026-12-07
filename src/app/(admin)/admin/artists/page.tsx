@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -10,6 +9,7 @@ import {
   Card,
   ConfirmDialog,
   EmptyState,
+  EnumFilterSelect,
   PageSizeSelector,
   Pagination,
 } from "@/components/ui";
@@ -19,35 +19,83 @@ import { MdOutlineAdd } from "react-icons/md";
 import { TbTrashX } from "react-icons/tb";
 
 import { AdminResponsiveList } from "@/components/shell/AdminResponsiveList";
-import { SearchEmptyState, SearchInput } from "@/components/ui";
+import {
+  SearchEmptyState,
+  SearchInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui";
 import { useAdminMe } from "@/features/admin/hooks/useAdminMe";
 import { usePaginatedArtists } from "@/features/artists/hooks/useArtists";
 import { useRemoveArtist } from "@/features/artists/hooks/useRemoveArtist";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { usePaginationState } from "@/hooks/usePaginationState";
+import type { ArtistListSort } from "@/features/artists/types";
+import { useAdminListQueryParams } from "@/hooks/useAdminListQueryParams";
+import { useDebouncedUrlSearch } from "@/hooks/useDebouncedUrlSearch";
+import {
+  ItemStatus,
+  ItemStatusLabels,
+  ItemVisibility,
+  ItemVisibilityLabels,
+} from "@/types/item";
+
+const ARTIST_SORT_OPTIONS = [
+  "newest",
+  "oldest",
+  "name_asc",
+  "name_desc",
+] as const;
 
 export default function AdminArtistsPage() {
   const { t } = useTranslation();
   const { data: adminData } = useAdminMe();
   const isAdmin = adminData?.user.role === "ADMIN";
   const canEdit = isAdmin || adminData?.user.role === "EDITOR";
-  const { page, pageSize, changePage, changePageSize } = usePaginationState(10);
 
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(search, 400);
-
-  const { data, error, isError, isLoading } = usePaginatedArtists({
+  const {
     page,
     pageSize,
-    search: debouncedSearch || undefined,
+    search: urlSearch,
+    sort,
+    searchParams,
+    changePage,
+    changePageSize,
+    changeSearch,
+    changeSort,
+    updateParams,
+  } = useAdminListQueryParams<ArtistListSort>(
+    "newest",
+    10,
+    ARTIST_SORT_OPTIONS,
+  );
+
+  const { search, setSearch } = useDebouncedUrlSearch(urlSearch, changeSearch);
+
+  const status = searchParams.get("status");
+  const visibility = searchParams.get("visibility");
+
+  const validStatus = Object.values(ItemStatus).includes(status as ItemStatus)
+    ? (status as ItemStatus)
+    : undefined;
+
+  const validVisibility = Object.values(ItemVisibility).includes(
+    visibility as ItemVisibility,
+  )
+    ? (visibility as ItemVisibility)
+    : undefined;
+
+  const { data, error, isError, isLoading, isFetching } = usePaginatedArtists({
+    page,
+    pageSize,
+    search: urlSearch || undefined,
+    status: validStatus,
+    visibility: validVisibility,
+    sort,
   });
 
   const removeArtist = useRemoveArtist();
-
-  // Reset page when search changes
-  useEffect(() => {
-    changePage(1);
-  }, [debouncedSearch, changePage]);
 
   if (isError && error) throw error;
 
@@ -56,17 +104,21 @@ export default function AdminArtistsPage() {
   const total = data?.meta.total ?? 0;
   const totalPages = data ? Math.ceil(total / data.meta.pageSize) : 0;
 
-  // State logic
-  const isEmptyDb =
+  const isPageOutOfRange =
     !isLoading &&
-    items.length === 0 &&
-    (!debouncedSearch || debouncedSearch.trim() === "");
+    !isFetching &&
+    !isError &&
+    totalPages > 0 &&
+    page > totalPages;
 
-  const isSearchEmpty =
-    !isLoading &&
-    items.length === 0 &&
-    debouncedSearch &&
-    debouncedSearch.trim() !== "";
+  const hasSearch = urlSearch.trim().length > 0;
+  const hasFilters = Boolean(validStatus || validVisibility);
+
+  const isEmptyDb = !isLoading && total === 0 && !hasSearch && !hasFilters;
+
+  const isSearchEmpty = !isLoading && total === 0 && hasSearch && !hasFilters;
+
+  const isFilterEmpty = !isLoading && total === 0 && hasFilters;
 
   return (
     <section className="space-y-4">
@@ -94,13 +146,55 @@ export default function AdminArtistsPage() {
           onChange={setSearch}
           placeholder={t("Search artists...")}
         />
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <EnumFilterSelect
+            value={validStatus}
+            onChange={(value) =>
+              updateParams({ status: value ?? null, page: 1 })
+            }
+            enumObject={ItemStatus}
+            labels={ItemStatusLabels}
+            allLabel="All statuses"
+            ariaLabel="Status"
+          />
+
+          <EnumFilterSelect
+            value={validVisibility}
+            onChange={(value) =>
+              updateParams({ visibility: value ?? null, page: 1 })
+            }
+            enumObject={ItemVisibility}
+            labels={ItemVisibilityLabels}
+            allLabel="All visibility"
+            ariaLabel="Visibility"
+          />
+
+          <Select
+            value={sort}
+            onValueChange={(value) => changeSort(value as ArtistListSort)}
+          >
+            <SelectTrigger aria-label={t("Sort by")}>
+              <SelectValue placeholder={t("Sort by")} />
+            </SelectTrigger>
+
+            <SelectContent>
+              <SelectItem value="newest">{t("Newest first")}</SelectItem>
+              <SelectItem value="oldest">{t("Oldest first")}</SelectItem>
+              <SelectItem value="name_asc">{t("Name A–Z")}</SelectItem>
+              <SelectItem value="name_desc">{t("Name Z–A")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </header>
 
       {/* ===== MAIN CONTENT SWITCH ===== */}
-      {isLoading ? (
+      {isLoading || isFetching ? (
         <Card className="p-4 text-sm text-zinc-500">
           {t("Loading artists…")}
         </Card>
+      ) : isPageOutOfRange ? (
+        <EmptyState message={t("This page does not exist.")} />
       ) : isEmptyDb ? (
         <EmptyState
           message={t("No artists available yet.")}
@@ -112,7 +206,9 @@ export default function AdminArtistsPage() {
             : {})}
         />
       ) : isSearchEmpty ? (
-        <SearchEmptyState query={debouncedSearch} entityLabel="artists" />
+        <SearchEmptyState query={urlSearch} entityLabel="artists" />
+      ) : isFilterEmpty ? (
+        <EmptyState message={t("No artists match the selected filters.")} />
       ) : (
         <>
           {/* ===== Responsive table/cards ===== */}
@@ -131,6 +227,9 @@ export default function AdminArtistsPage() {
                     <tr>
                       <th className="px-4 py-2">{t("Artist")}</th>
                       <th className="px-4 py-2">{t("Country")}</th>
+                      <th className="px-4 py-2">{t("Status")}</th>
+                      <th className="px-4 py-2">{t("Visibility")}</th>
+                      <th className="px-4 py-2">{t("Artworks")}</th>
                       <th className="px-4 py-2 text-right">{t("Actions")}</th>
                     </tr>
                   </thead>
@@ -167,6 +266,30 @@ export default function AdminArtistsPage() {
                           {artist.country || (
                             <span className="text-zinc-400">—</span>
                           )}
+                        </td>
+
+                        {/* Status */}
+                        <td className="px-4 py-2">
+                          <span className="rounded-full bg-zinc-100 px-2 py-1 text-xs font-medium dark:bg-zinc-800">
+                            {t(ItemStatusLabels[artist.status])}
+                          </span>
+                        </td>
+
+                        {/* Visibility */}
+                        <td className="px-4 py-2">
+                          <span className="rounded-full bg-zinc-100 px-2 py-1 text-xs font-medium dark:bg-zinc-800">
+                            {t(ItemVisibilityLabels[artist.visibility])}
+                          </span>
+                        </td>
+
+                        {/* Artworks count */}
+                        <td className="px-4 py-2">
+                          <Link
+                            href={`/admin/artworks?artistId=${artist.id}`}
+                            className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                          >
+                            {artist.artworksCount ?? 0}
+                          </Link>
                         </td>
 
                         {/* Actions */}
@@ -231,6 +354,25 @@ export default function AdminArtistsPage() {
                           <div className="text-xs text-zinc-500">
                             {artist.country || t("Unknown country")}
                           </div>
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            {/* Status */}
+                            <span className="rounded-full bg-zinc-100 px-2 py-1 text-xs font-medium dark:bg-zinc-800">
+                              {t(ItemStatusLabels[artist.status])}
+                            </span>
+
+                            {/* Visibility */}
+                            <span className="rounded-full bg-zinc-100 px-2 py-1 text-xs font-medium dark:bg-zinc-800">
+                              {t(ItemVisibilityLabels[artist.visibility])}
+                            </span>
+
+                            {/* Artworks count */}
+                            <Link
+                              href={`/admin/artworks?artistId=${artist.id}`}
+                              className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                            >
+                              {t("Artworks")}: {artist.artworksCount ?? 0}
+                            </Link>
+                          </div>
                         </div>
                       </div>
 
@@ -269,8 +411,8 @@ export default function AdminArtistsPage() {
           />
 
           {/* ===== Pagination ===== */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between gap-3 pt-4 text-xs">
+          {total > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-xs">
               <PageSizeSelector
                 value={pageSize}
                 onChange={changePageSize}

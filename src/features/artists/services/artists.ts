@@ -1,6 +1,8 @@
 import { del, get, getById, patch, post, put } from "@/lib/api-client";
 import { PaginatedRequest, PaginatedResult } from "@/types/api";
+
 import {
+  AdminArtistsListParams,
   Artist,
   ArtistCmsAccess,
   ArtistCmsInvitation,
@@ -35,8 +37,20 @@ export const artistsService = {
   // Admin
   getAll: () => get<Artist[]>("/api/artists/all"),
 
-  getPaginated: (params: PaginatedRequest) => {
+  getPaginated: (params: AdminArtistsListParams) => {
     const query = buildPaginatedParams(params);
+
+    if (params.status) {
+      query.set("status", params.status);
+    }
+
+    if (params.visibility) {
+      query.set("visibility", params.visibility);
+    }
+
+    if (params.sort) {
+      query.set("sort", params.sort);
+    }
 
     return get<PaginatedResult<Artist>>(`/api/artists?${query.toString()}`);
   },
@@ -46,8 +60,8 @@ export const artistsService = {
   create: (data: CreateArtistDTO) =>
     post<Artist, CreateArtistDTO>("/api/artists", data),
 
-update: (id: number, data: UpdateArtistDTO) =>
-  put<Artist, UpdateArtistDTO>("/api/artists", id, data),
+  update: (id: number, data: UpdateArtistDTO) =>
+    put<Artist, UpdateArtistDTO>("/api/artists", id, data),
 
   remove: (id: number) => del<void>("/api/artists", id),
 

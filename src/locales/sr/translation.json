@@ -456,7 +456,7 @@
   "Inquiry status is required": "Status poruke je obavezan.",
   "Failed to update inquiry.": "Nije uspelo ažuriranje poruke.",
   "Artwork: {{title}}": "Umetničko delo: {{title}}",
-   "Re: ArtCatalog inquiry{{regarding}}": "Odgovor na upit za ArtCatalog{{regarding}}",
+  "Re: ArtCatalog inquiry{{regarding}}": "Odgovor na upit za ArtCatalog{{regarding}}",
   "Hi {{name}},": "Zdravo {{name}},",
   "Thanks for reaching out!": "Hvala što ste nas kontaktirali!",
   "Original inquiry ({{created}})": "Originalna poruka ({{created}})",
@@ -509,5 +509,17 @@
     "PUBLIC_ID_REQUIRED": "ID slike je obavezan.",
     "FILE_TOO_LARGE": "Slika mora biti manja od 5 MB.",
     "INVALID_FILE_TYPE": "Dozvoljene su samo JPG, PNG i WebP slike."
-  }
+  },
+  "All statuses": "Svi statusi",
+  "All visibility": "Svi nivoi vidljivosti",
+  "Sort by": "Sortiraj po",
+  "Newest first": "Prvo najnoviji",
+  "Oldest first": "Prvo najstariji",
+  "Name A–Z": "Ime A–Š",
+  "Name Z–A": "Ime Š–A",
+  "No artists match the selected filters.": "Nijedan umetnik ne odgovara izabranim filterima.",
+  "This page does not exist.": "Ova stranica ne postoji.",
+  "All artists": "Svi umetnici",
+  "No artworks match the selected filters.": "Nijedno umetničko delo ne odgovara izabranim filterima.",
+  "No inquiries match the selected filters.": "Nijedan upit ne odgovara izabranim filterima."
 }

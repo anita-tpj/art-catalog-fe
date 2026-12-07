@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -7,6 +6,11 @@ import {
   ErrorState,
   PageSizeSelector,
   Pagination,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui";
 import { useAdminMe } from "@/features/admin/hooks/useAdminMe";
 import {
@@ -25,20 +29,8 @@ import { MdArrowForward, MdOutlineArchive } from "react-icons/md";
 import { PiEnvelopeSimpleOpen } from "react-icons/pi";
 import { TbTrashX } from "react-icons/tb";
 
-type Props = {
-  initialSearch: string;
-  initialStatus: string;
-  initialPage: number;
-  initialPageSize: number;
-};
-
-export function InquiriesPageClient({
-  initialSearch,
-  initialStatus,
-  initialPage,
-  initialPageSize,
-}: Props) {
-  const DEFAULT_PAGE_SIZE = 20;
+export function InquiriesPageClient() {
+  const { t } = useTranslation();
 
   const {
     search,
@@ -46,41 +38,38 @@ export function InquiriesPageClient({
     status,
     apiStatus,
     debouncedSearch,
+    sort,
     page,
     pageSize,
     onStatusChange,
     onClearSearch,
-    onClearFilters,
     onPageChange,
     onPageSizeChange,
-  } = useInquiriesUrlState({
-    initialSearch,
-    initialStatus,
-    initialPage,
-    initialPageSize,
-    defaultPageSize: DEFAULT_PAGE_SIZE,
-  });
-
-  const { t } = useTranslation();
+    onSortChange,
+  } = useInquiriesUrlState();
 
   const { data: adminData } = useAdminMe();
   const isAdmin = adminData?.user.role === "ADMIN";
 
-  const { data, isLoading, isError, error, refetch } =
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } =
     usePaginatedInquiries({
       page,
       pageSize,
       search: debouncedSearch || undefined,
       status: apiStatus,
+      sort,
     });
 
   const { data: stats } = useInquiryStats();
 
   const items = data?.items ?? [];
   const total = data?.meta.total ?? 0;
-  const totalPages = data
-    ? Math.ceil(total / data.meta.pageSize)
-    : 0;
+
+  const totalPages = data ? Math.ceil(total / data.meta.pageSize) : 0;
+
+  const isPageOutOfRange = !isPlaceholderData && total > 0 && page > totalPages;
+
+  const hasActiveFilters = Boolean(debouncedSearch || apiStatus);
 
   const { mutateAsync: updateStatus, isPending: isUpdating } =
     useUpdateInquiryStatus();
@@ -92,41 +81,30 @@ export function InquiriesPageClient({
       onSuccess: () => {
         toast.success(t("Inquiry deleted successfully."));
 
-        // If this was the last inquiry on the current page,
-        // navigate to the previous page.
         if (items.length === 1 && page > 1) {
           onPageChange(page - 1);
         }
       },
       onError: (error) => {
-        toast.error(
-          getErrorMessage(error, t("Failed to delete inquiry.")),
-        );
+        toast.error(getErrorMessage(error, t("Failed to delete inquiry.")));
       },
     });
   };
 
-  const emptyMessage =
-    status === "NEW"
-      ? t("No new inquiries.")
-      : status === "READ"
-        ? t("No read inquiries.")
-        : status === "ARCHIVED"
-          ? t("No archived inquiries.")
-          : t("No inquiries yet.");
+  const emptyMessage = isPageOutOfRange
+    ? t("This page does not exist.")
+    : hasActiveFilters
+      ? t("No inquiries match the selected filters.")
+      : t("No inquiries yet.");
 
   return (
     <>
-      <div className="mb-2 space-y-2">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-3xl font-semibold">
-              {t("Inquiries")}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {t("Inbox for incoming inquiries.")}
-            </p>
-          </div>
+      <div className="mb-2 space-y-4">
+        <div>
+          <h1 className="text-3xl font-semibold">{t("Inquiries")}</h1>
+          <p className="text-sm text-muted-foreground">
+            {t("Inbox for incoming inquiries.")}
+          </p>
         </div>
 
         <InquiriesToolbar
@@ -136,6 +114,18 @@ export function InquiriesPageClient({
           onSearchChange={setSearch}
           onClearSearch={onClearSearch}
           stats={stats}
+          sortControl={
+            <Select value={sort} onValueChange={onSortChange}>
+              <SelectTrigger className="w-full" aria-label={t("Sort by")}>
+                <SelectValue />
+              </SelectTrigger>
+
+              <SelectContent>
+                <SelectItem value="newest">{t("Newest first")}</SelectItem>
+                <SelectItem value="oldest">{t("Oldest first")}</SelectItem>
+              </SelectContent>
+            </Select>
+          }
         />
       </div>
 
@@ -149,7 +139,11 @@ export function InquiriesPageClient({
           message={getErrorMessage(error, t("Please try again."))}
           onRetry={() => refetch()}
         />
-      ) : items.length === 0 ? (
+      ) : isPlaceholderData ? (
+        <div className="mt-6 rounded-2xl border p-6 text-sm text-muted-foreground">
+          {t("Loading inquiries…")}
+        </div>
+      ) : items.length === 0 || isPageOutOfRange ? (
         <div className="mt-10 rounded-2xl border p-8 text-center text-sm text-muted-foreground">
           {emptyMessage}
         </div>
@@ -174,9 +168,7 @@ export function InquiriesPageClient({
                       })
                     : "—";
 
-            const created = new Date(
-              i.createdAt,
-            ).toLocaleString();
+            const created = new Date(i.createdAt).toLocaleString();
 
             return (
               <div
@@ -200,9 +192,7 @@ export function InquiriesPageClient({
                         {t(i.status)}
                       </span>
 
-                      <span className="text-sm font-medium">
-                        {i.name}
-                      </span>
+                      <span className="text-sm font-medium">{i.name}</span>
 
                       <span className="text-xs text-muted-foreground">
                         {i.email}
@@ -213,17 +203,18 @@ export function InquiriesPageClient({
                       {regarding} • {created}
                     </div>
 
-                    <div className="mt-3 text-sm text-muted-foreground line-clamp-3">
+                    <div className="mt-3 line-clamp-3 text-sm text-muted-foreground">
                       {i.message}
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end items-center">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
                     {i.status !== "READ" && (
                       <Button
                         variant="link"
                         disabled={isUpdating}
                         title={t("Mark as read")}
+                        aria-label={t("Mark as read")}
                         onClick={async () => {
                           try {
                             await updateStatus({
@@ -242,7 +233,7 @@ export function InquiriesPageClient({
                           }
                         }}
                       >
-                        <PiEnvelopeSimpleOpen size="20" />
+                        <PiEnvelopeSimpleOpen size={20} />
                       </Button>
                     )}
 
@@ -251,6 +242,7 @@ export function InquiriesPageClient({
                         variant="link"
                         disabled={isUpdating}
                         title={t("Mark as archived")}
+                        aria-label={t("Mark as archived")}
                         onClick={async () => {
                           try {
                             await updateStatus({
@@ -269,7 +261,7 @@ export function InquiriesPageClient({
                           }
                         }}
                       >
-                        <MdOutlineArchive size="20" />
+                        <MdOutlineArchive size={20} />
                       </Button>
                     )}
 
@@ -279,9 +271,7 @@ export function InquiriesPageClient({
                         description={t(
                           "This action cannot be undone. This will permanently delete the inquiry.",
                         )}
-                        onConfirm={() =>
-                          handleDeleteInquiry(i.id)
-                        }
+                        onConfirm={() => handleDeleteInquiry(i.id)}
                         isLoading={deleteInquiry.isPending}
                       >
                         <TbTrashX
@@ -293,9 +283,10 @@ export function InquiriesPageClient({
 
                     <Link
                       title={t("Open")}
+                      aria-label={t("Open")}
                       href={`/admin/inquiries/${i.id}`}
                     >
-                      <MdArrowForward size="20" />
+                      <MdArrowForward size={20} />
                     </Link>
                   </div>
                 </div>
@@ -305,19 +296,21 @@ export function InquiriesPageClient({
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between gap-3 pt-6 text-xs">
+      {!isPlaceholderData && (
+        <div className="flex items-center justify-between gap-3 pt-6">
           <PageSizeSelector
             value={pageSize}
             onChange={onPageSizeChange}
             options={[10, 20, 50]}
           />
 
-          <Pagination
-            page={data?.meta.page ?? page}
-            totalPages={totalPages}
-            onPageChange={onPageChange}
-          />
+          {totalPages > 1 && (
+            <Pagination
+              page={Math.min(page, totalPages)}
+              totalPages={totalPages}
+              onPageChange={onPageChange}
+            />
+          )}
         </div>
       )}
     </>

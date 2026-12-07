@@ -7,10 +7,15 @@ import {
   EmptyState,
   PageSizeSelector,
   Pagination,
+  EnumFilterSelect,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 
 import { FiEdit } from "react-icons/fi";
 import { MdOutlineAdd } from "react-icons/md";
@@ -21,9 +26,14 @@ import { SearchEmptyState, SearchInput } from "@/components/ui";
 import { useAdminMe } from "@/features/admin/hooks/useAdminMe";
 import { usePaginatedArtworks } from "@/features/artworks/hooks/useArtworks";
 import { useRemoveArtwork } from "@/features/artworks/hooks/useRemoveArtwork";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { usePaginationState } from "@/hooks/usePaginationState";
+import { useArtists } from "@/features/artists/hooks/useArtists";
+import { ArtworkCategory, ArtworkCategoryLabels, type ArtworkListSort } from "@/features/artworks/types";
+import { ItemStatus, ItemStatusLabels } from "@/types/item";
+import { useAdminListQueryParams } from "@/hooks/useAdminListQueryParams";
+import { useDebouncedUrlSearch } from "@/hooks/useDebouncedUrlSearch";
 import { useTranslation } from "react-i18next";
+
+const ARTWORK_SORT_OPTIONS = ["newest", "oldest"] as const;
 
 export default function AdminArtworksPage() {
   const { t } = useTranslation();
@@ -31,21 +41,27 @@ export default function AdminArtworksPage() {
 
   const isAdmin = adminData?.user.role === "ADMIN";
 
-  const { page, pageSize, changePage, changePageSize } = usePaginationState(10);
+  const {
+    page, pageSize, search: urlSearch, sort, searchParams,
+    changePage, changePageSize, changeSearch, changeSort, updateParams,
+  } = useAdminListQueryParams<ArtworkListSort>("newest", 10, ARTWORK_SORT_OPTIONS);
+  const { search, setSearch } = useDebouncedUrlSearch(urlSearch, changeSearch);
+  const { data: artists = [] } = useArtists();
 
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(search, 400);
+  const rawStatus = searchParams.get("status");
+  const status = Object.values(ItemStatus).includes(rawStatus as ItemStatus)
+    ? (rawStatus as ItemStatus) : undefined;
+  const rawCategory = searchParams.get("category");
+  const category = Object.values(ArtworkCategory).includes(rawCategory as ArtworkCategory)
+    ? (rawCategory as ArtworkCategory) : undefined;
+  const rawArtistId = searchParams.get("artistId");
+  const parsedArtistId = rawArtistId ? Number(rawArtistId) : NaN;
+  const artistId = Number.isSafeInteger(parsedArtistId) && parsedArtistId > 0
+    ? parsedArtistId : undefined;
 
-  const { data, isLoading, isError, error } = usePaginatedArtworks({
-    page,
-    pageSize,
-    search: debouncedSearch || undefined,
+  const { data, isLoading, isFetching, isError, error } = usePaginatedArtworks({
+    page, pageSize, search: urlSearch || undefined, status, category, artistId, sort,
   });
-
-  // Reset page on search change
-  useEffect(() => {
-    changePage(1);
-  }, [debouncedSearch, changePage]);
 
   const removeArtwork = useRemoveArtwork();
 
@@ -56,17 +72,12 @@ export default function AdminArtworksPage() {
   const total = data?.meta.total ?? 0;
   const totalPages = data ? Math.ceil(total / data.meta.pageSize) : 0;
 
-  // State logic
-  const isEmptyDb =
-    !isLoading &&
-    items.length === 0 &&
-    (!debouncedSearch || debouncedSearch.trim() === "");
-
-  const isSearchEmpty =
-    !isLoading &&
-    items.length === 0 &&
-    debouncedSearch &&
-    debouncedSearch.trim() !== "";
+  const hasSearch = urlSearch.trim().length > 0;
+  const hasFilters = Boolean(status || category || artistId);
+  const isEmptyDb = !isLoading && total === 0 && !hasSearch && !hasFilters;
+  const isSearchEmpty = !isLoading && total === 0 && hasSearch && !hasFilters;
+  const isFilterEmpty = !isLoading && total === 0 && hasFilters;
+  const isPageOutOfRange = !isLoading && !isFetching && !isError && totalPages > 0 && page > totalPages;
 
   return (
     <section className="space-y-4">
@@ -92,13 +103,52 @@ export default function AdminArtworksPage() {
           onChange={setSearch}
           placeholder={t("Search artworks...")}
         />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <EnumFilterSelect
+            value={status}
+            onChange={(value) => updateParams({ status: value, page: 1 })}
+            enumObject={ItemStatus}
+            labels={ItemStatusLabels}
+            allLabel="All statuses"
+            ariaLabel="All statuses"
+          />
+          <EnumFilterSelect
+            value={category}
+            onChange={(value) => updateParams({ category: value, page: 1 })}
+            enumObject={ArtworkCategory}
+            labels={ArtworkCategoryLabels}
+            allLabel="All categories"
+            ariaLabel="All categories"
+          />
+          <Select
+            value={artistId ? String(artistId) : "all"}
+            onValueChange={(value) => updateParams({ artistId: value === "all" ? null : value, page: 1 })}
+          >
+            <SelectTrigger aria-label={t("Artist")}><SelectValue placeholder={t("All artists")} /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("All artists")}</SelectItem>
+              {artists.map((artist) => (
+                <SelectItem key={artist.id} value={String(artist.id)}>{artist.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={sort} onValueChange={(value) => changeSort(value as ArtworkListSort)}>
+            <SelectTrigger aria-label={t("Sort by")}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="newest">{t("Newest first")}</SelectItem>
+              <SelectItem value="oldest">{t("Oldest first")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </header>
 
       {/* ===== MAIN CONTENT SWITCH ===== */}
-      {isLoading ? (
+      {isLoading || isFetching ? (
         <Card className="p-4 text-sm text-zinc-500">
           {t("Loading artworks…")}
         </Card>
+      ) : isPageOutOfRange ? (
+        <EmptyState message={t("This page does not exist.")} />
       ) : isEmptyDb ? (
         <EmptyState
           message={t("No artworks available yet.")}
@@ -106,7 +156,9 @@ export default function AdminArtworksPage() {
           actionLabel={t("Create Artwork")}
         />
       ) : isSearchEmpty ? (
-        <SearchEmptyState query={debouncedSearch} entityLabel="artworks" />
+        <SearchEmptyState query={urlSearch} entityLabel="artworks" />
+      ) : isFilterEmpty ? (
+        <EmptyState message={t("No artworks match the selected filters.")} />
       ) : (
         <>
           {/* ===== Responsive table/cards ===== */}
@@ -126,6 +178,7 @@ export default function AdminArtworksPage() {
                       <th className="px-4 py-2 w-20">{t("Image")}</th>
                       <th className="px-4 py-2">{t("Title")}</th>
                       <th className="px-4 py-2">{t("Artist")}</th>
+                      <th className="px-4 py-2">{t("Status")}</th>
                       <th className="px-4 py-2 text-right">{t("Actions")}</th>
                     </tr>
                   </thead>
@@ -159,6 +212,7 @@ export default function AdminArtworksPage() {
 
                         {/* Artist */}
                         <td className="px-4 py-2">{artwork.artist.name}</td>
+                        <td className="px-4 py-2">{t(ItemStatusLabels[artwork.status])}</td>
 
                         {/* Actions */}
                         <td className="px-4 py-2">
@@ -266,8 +320,8 @@ export default function AdminArtworksPage() {
           />
 
           {/* ===== Pagination ===== */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between gap-3 pt-4 text-xs">
+          {total > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-xs">
               <PageSizeSelector
                 value={pageSize}
                 onChange={changePageSize}

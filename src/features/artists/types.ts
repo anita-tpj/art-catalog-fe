@@ -2,6 +2,7 @@ import { CURRENT_YEAR, DEFAULT_MIN_YEAR } from "@/lib/year-options";
 import { ItemStatus, ItemVisibility } from "@/types/item";
 import { z } from "zod";
 import { Artwork, ArtworkCategory } from "../artworks/types";
+import { PaginatedRequest } from "@/types/api";
 
 export interface Artist {
   id: number;
@@ -20,6 +21,18 @@ export interface Artist {
   slug: string | null;
   slugLocked: boolean;
   artworks?: Artwork[];
+}
+
+export type ArtistListSort =
+  | "newest"
+  | "oldest"
+  | "name_asc"
+  | "name_desc";
+
+export interface AdminArtistsListParams extends PaginatedRequest {
+  status?: ItemStatus;
+  visibility?: ItemVisibility;
+  sort?: ArtistListSort;
 }
 
 export const createArtistSchema = z.object({

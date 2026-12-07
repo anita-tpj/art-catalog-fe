@@ -27,6 +27,7 @@ export * from "./error-state";
 export * from "./search-input";
 export * from "./search-empty-state";
 export * from "./filter-chip";
+export * from "./enum-filter-select";
 export * from "./page-size-selector";
 export * from "./pagination";
 

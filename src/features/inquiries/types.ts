@@ -4,6 +4,8 @@ export type InquiryStatus = "NEW" | "READ" | "ARCHIVED";
 
 export type InboxStatus = InquiryStatus | "ALL";
 
+export type InquiryListSort = "newest" | "oldest";
+
 export type InquiryStats = {
   allCount: number;
   newCount: number;
@@ -33,6 +35,7 @@ export type Inquiry = {
 
 export type InquiryListRequest = PaginatedRequest & {
   status?: InquiryStatus;
+  sort?: InquiryListSort;
 };
 
 export type CreateInquiryDTO = {

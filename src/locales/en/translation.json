@@ -464,7 +464,8 @@
   "Regarding: {{regarding}}": "Regarding: {{regarding}}",
   "From: {{name}} <{{email}}>": "From: {{name}} <{{email}}>",
   "Failed to load CMS access.": "Failed to load CMS access.",
-  "Session expired. Please sign in again.": "Session expired. Please sign in again.","Failed to upload image": "Failed to upload image.",
+  "Session expired. Please sign in again.": "Session expired. Please sign in again.",
+  "Failed to upload image": "Failed to upload image.",
   "Publication settings": "Publication settings",
   "Manage artist publication and visibility.": "Manage artist publication and visibility.",
   "Save settings": "Save settings",
@@ -509,5 +510,17 @@
     "PUBLIC_ID_REQUIRED": "Image ID is required.",
     "FILE_TOO_LARGE": "Image must be smaller than 5 MB.",
     "INVALID_FILE_TYPE": "Only JPG, PNG and WebP images are allowed."
-  }
+  },
+  "All statuses": "All statuses",
+  "All visibility": "All visibility",
+  "Sort by": "Sort by",
+  "Newest first": "Newest first",
+  "Oldest first": "Oldest first",
+  "Name A–Z": "Name A–Z",
+  "Name Z–A": "Name Z–A",
+  "No artists match the selected filters.": "No artists match the selected filters.",
+  "This page does not exist.": "This page does not exist.",
+  "All artists": "All artists",
+  "No artworks match the selected filters.": "No artworks match the selected filters.",
+  "No inquiries match the selected filters.": "No inquiries match the selected filters."
 }
